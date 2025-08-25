@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import Input from '../../components/Input';
@@ -19,19 +19,34 @@ const Login: React.FC = () => {
   const schema = yup.object().shape({
     email: yup.string().email(t('validation_email_invalid')).required(t('validation_email_required')),
     password: yup.string().min(6, t('validation_password_min_length')).required(t('validation_password_required')),
+    rememberMe: yup.boolean(),
   });
 
-  const { handleSubmit, control } = useForm({
+  const { handleSubmit, control, setValue } = useForm({
     resolver: yupResolver(schema),
     defaultValues: {
-      email: 'johndoe@gmail.com',
-      password: 'password',
+      email: '',
+      password: '',
+      rememberMe: false,
     },
   });
+
+  React.useEffect(() => {
+    const rememberedEmail = localStorage.getItem('rememberedEmail');
+    if (rememberedEmail) {
+      setValue('email', rememberedEmail);
+      setValue('rememberMe', true);
+    }
+  }, [setValue]);
 
   const onSubmit = (data: any) => {
     setLoginError(null);
     if (data.email === 'johndoe@gmail.com' && data.password === 'password') {
+      if (data.rememberMe) {
+        localStorage.setItem('rememberedEmail', data.email);
+      } else {
+        localStorage.removeItem('rememberedEmail');
+      }
       navigate('/dashboard');
     } else {
       setLoginError('Invalid credentials. Please try again.');
@@ -61,8 +76,19 @@ const Login: React.FC = () => {
             className="mb-4"
             required
           />
-          <div className="flex items-center justify-between">
-            <CustomCheckbox id="remember-me" name="remember-me" label="Remember me" />
+          <div className="flex items-center justify-end">
+            {/* <Controller
+              name="rememberMe"
+              control={control}
+              render={({ field }) => (
+                <CustomCheckbox
+                  id="remember-me"
+                  label="Remember me"
+                  checked={field.value}
+                  onChange={(e) => field.onChange(e.target.checked)}
+                />
+              )}
+            /> */}
             <div className="text-sm">
               <Link to="/forgot-password" className="font-medium text-gray-600 hover:text-gray-900">
                 {t('forgot_password_link')}

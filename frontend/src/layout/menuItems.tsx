@@ -1,8 +1,10 @@
 import React from 'react';
-import { ReactComponent as DashboardIconSvg } from '../assets/svg/DashboardIcon.svg';
-import { ReactComponent as ProfileIconSvg } from '../assets/svg/ProfileIcon.svg';
-import { ReactComponent as SettingsIconSvg } from '../assets/svg/SettingsIcon.svg';
-import { ReactComponent as UsersIconSvg } from '../assets/svg/UsersIcon.svg';
+import { ReactComponent as GridIconSvg } from '../assets/svg/GridIcon.svg';
+import { ReactComponent as ListIconSvg } from '../assets/svg/ListIcon.svg';
+import { ReactComponent as RefreshIconSvg } from '../assets/svg/RefreshIcon.svg';
+import { ReactComponent as UsersGroupIconSvg } from '../assets/svg/UsersGroupIcon.svg';
+import { ReactComponent as GearIconSvg } from '../assets/svg/GearIcon.svg';
+import { ReactComponent as LogoutIconSvg } from '../assets/svg/LogoutIcon.svg';
 
 export interface MenuItem {
   name: string;
@@ -10,30 +12,43 @@ export interface MenuItem {
   icon?: React.ReactNode;
 }
 
-const DashboardIcon = () => <DashboardIconSvg className="h-5 w-5" />;
-const ProfileIcon = () => <ProfileIconSvg className="h-5 w-5" />;
-const SettingsIcon = () => <SettingsIconSvg className="h-5 w-5" />;
-const UsersIcon = () => <UsersIconSvg className="h-5 w-5" />;
+const GridIcon = () => <GridIconSvg className="h-6 w-6" />;
+const ListIcon = () => <ListIconSvg className="h-6 w-6" />;
+const RefreshIcon = () => <RefreshIconSvg className="h-6 w-6" />;
+const UsersGroupIcon = () => <UsersGroupIconSvg className="h-6 w-6" />;
+const GearIcon = () => <GearIconSvg className="h-6 w-6" />;
+const LogoutIcon = () => <LogoutIconSvg className="h-6 w-6" />;
 
 export const menuItems: MenuItem[] = [
   {
     name: "Dashboard",
     path: "/dashboard",
-    icon: <DashboardIcon />
+    icon: <GridIcon />
   },
   {
-    name: "Profile",
-    path: "/profile",
-    icon: <ProfileIcon />
+    name: "Orders",
+    path: "/orders",
+    icon: <ListIcon />
+  },
+  {
+    name: "Transactions",
+    path: "/transactions",
+    icon: <RefreshIcon />
+  },
+  {
+    name: "Customers",
+    path: "/customers",
+    icon: <UsersGroupIcon />
   },
   {
     name: "Settings",
     path: "/settings",
-    icon: <SettingsIcon />
-  },
-  {
-    name: "Users",
-    path: "/users",
-    icon: <UsersIcon />
-  },
+    icon: <GearIcon />
+  }
 ];
+
+export const logoutMenuItem: MenuItem = {
+  name: "Logout",
+  path: "/logout",
+  icon: <LogoutIcon />
+};

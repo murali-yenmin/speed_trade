@@ -32,5 +32,21 @@ code {
 }
 
 .slick-slider .slick-dots{
-  bottom: 0 !important  ;
+  bottom: 3rem !important  ;
+}
+.slick-dots li{
+  margin: 0px 4px !important;
+  width: auto !important;
+  height: auto !important;
+}
+.slick-dots li div{
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #C4C4C4;
+  margin-right: 0px;
+}
+
+.slick-dots li.slick-active div{
+  background: #1A2A8C;
 }

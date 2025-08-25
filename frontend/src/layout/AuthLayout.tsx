@@ -31,9 +31,9 @@ const AuthLayout: React.FC<AuthLayoutProps> = ({ children }) => {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col md_lg:flex-row">
+    <div className="flex flex-col md_lg:flex-row h-screen items-center justify-center">
       {/* Left Column */}
-      <div className="w-full md_lg:w-3/5 bg-[#F7F8FA] items-center justify-center p-8 md:min-h-screen relative hidden md_lg:flex flex-col">
+      <div className="w-full md_lg:w-3/5 bg-[#F7F8FA] items-center justify-center p-8 md_lg:h-screen relative hidden md_lg:flex flex-col">
         <div className="absolute top-8 left-8">
           <Logo className="h-8" />
         </div>
@@ -45,7 +45,7 @@ const AuthLayout: React.FC<AuthLayoutProps> = ({ children }) => {
       </div>
 
       {/* Right Column */}
-      <div className="w-full md_lg:w-2/5 flex items-center justify-center bg-white py-8 md:py-0">
+      <div className="w-full md_lg:w-2/5 flex items-center justify-center bg-white py-8 md:py-0 md_lg:h-screen">
         <div className="max-w-md w-full p-8">{children}</div>
       </div>
     </div>

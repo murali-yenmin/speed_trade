@@ -1,12 +1,16 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ReactComponent as NotificationIcon } from '../assets/svg/NotificationIcon.svg';
+import { ReactComponent as Logo } from '../assets/svg/Logo.svg';
+import { ReactComponent as LogoIcon } from '../assets/svg/LogoIcon.svg';
 
 interface HeaderProps {
   toggleSidebar: () => void;
+  toggleSidebarCollapsed: () => void;
+  isSidebarCollapsed: boolean;
 }
 
-const Header: React.FC<HeaderProps> = ({ toggleSidebar }) => {
+const Header: React.FC<HeaderProps> = ({ toggleSidebar, toggleSidebarCollapsed, isSidebarCollapsed }) => {
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -24,21 +28,30 @@ const Header: React.FC<HeaderProps> = ({ toggleSidebar }) => {
 
   return (
     <header className="bg-white text-gray-800 p-4 fixed top-0 w-full z-10 h-16 flex items-center">
-      <div className="flex justify-between items-center w-full px-4 sm:px-6 lg:px-8">
+      <div className="flex justify-between items-center w-full px-4 ">
         {/* Hamburger Icon for small screens */}
-        <button
-          onClick={toggleSidebar}
-          className="md_lg:hidden p-2 text-gray-600 hover:bg-gray-100 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white focus:ring-gray-300"
-        >
-          <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16m-7 6h7" />
-          </svg>
-        </button>
-
-        <h1 className="text-2xl font-bold">Trade Co</h1>
+        <div className="flex items-center gap-0">
+          <div className={`${isSidebarCollapsed ? 'w-16' : 'w-60'}`}>
+            {isSidebarCollapsed ? <LogoIcon className="h-8" /> : <Logo className="h-8" />}
+          </div>
+          <button
+            onClick={() => {
+              if (window.innerWidth >= 980) {
+                toggleSidebarCollapsed();
+              } else {
+                toggleSidebar();
+              }
+            }}
+            className="p-2 text-gray-600 hover:bg-gray-100 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white focus:ring-gray-300"
+          >
+            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16m-7 6h7" />
+            </svg>
+          </button>
+        </div>
         <nav className="flex items-center space-x-4">
           {/* Notification Icon */}
-          <button className="relative p-2 text-gray-600 bg-gray-100 rounded-lg border border-gray-200 hover:bg-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white focus:ring-gray-300">
+          <button className="relative p-2 text-gray-600 hover:bg-gray-100 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white focus:ring-gray-300">
             <NotificationIcon className="h-6 w-6" />
           </button>
 

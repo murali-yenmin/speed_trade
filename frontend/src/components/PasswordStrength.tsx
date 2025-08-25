@@ -43,7 +43,7 @@ const PasswordStrength: React.FC<PasswordStrengthProps> = ({ password = '' }) =>
   return (
     <div className="flex flex-wrap gap-2 mt-2">
       {requirementList.map((req) => (
-        <div key={req.key} className={`flex items-center text-sm px-3 py-1 rounded-full border ${requirements[req.key] ? 'border-primary-blue text-primary-blue' : 'border-gray-300 text-gray-500'}`}>
+        <div key={req.key} className={`flex items-center text-sm px-2 py-1 rounded-md border ${requirements[req.key] ? 'border-primary-blue text-primary-blue' : 'border-gray-300 text-gray-500'}`}>
           <CheckIcon className={`h-4 w-4 mr-2 ${requirements[req.key] ? 'text-primary-blue' : 'text-gray-300'}`} />
           {req.text}
         </div>
