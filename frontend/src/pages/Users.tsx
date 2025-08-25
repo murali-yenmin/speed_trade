@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import Table from '../components/table/Table'; // Import the Table component
+import { Table } from '../components/table/Table'; // Import the Table component
+import { Column } from '../interfaces/table';
 
 interface User {
   id: number;
@@ -29,19 +30,21 @@ const DUMMY_USERS: User[] = [
 
 const Users: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(5);
-  const [selectedRows, setSelectedRows] = useState<Set<number>>(new Set());
+  const [pageSize, setPageSize] = useState('5');
+  const [selectedRows, setSelectedRows] = useState<User[]>([]);
+  const [sort, setSort] = useState({ key: 'id', order: 'asc' });
 
-  const columns = [
-    { key: 'id', header: 'ID' },
-    { key: 'name', header: 'Name' },
-    { key: 'email', header: 'Email' },
-    { key: 'role', header: 'Role' },
-    { key: 'member', header: 'Member Since' },
+  const columns: Column<User>[] = [
+    { key: 'id', header: 'ID', accessField: 'id' },
+    { key: 'name', header: 'Name', accessField: 'name' },
+    { key: 'email', header: 'Email', accessField: 'email' },
+    { key: 'role', header: 'Role', accessField: 'role' },
+    { key: 'member', header: 'Member Since', accessField: 'member' },
     {
       key: 'actions',
       header: 'Actions',
-      render: (user: User) => (
+      accessField: 'actions',
+      td: ({ row }: { row: User }) => (
         <div className="flex space-x-2">
           <button className="text-indigo-600 hover:text-indigo-900">Edit</button>
           <button className="text-red-600 hover:text-red-900">Delete</button>
@@ -50,24 +53,27 @@ const Users: React.FC = () => {
     },
   ];
 
+  const handleSelectionChange = (newSelection: User[]) => {
+    setSelectedRows(newSelection);
+  };
+
   return (
     <div className="p-4">
       <h1 className="text-3xl font-bold text-gray-800 mb-6">Users Management</h1>
       <Table<User>
-        data={DUMMY_USERS}
+        tableName="users"
         columns={columns}
+        data={DUMMY_USERS}
+        sort={sort}
+        setSort={setSort}
         currentPage={currentPage}
-        itemsPerPage={itemsPerPage}
-        totalItems={DUMMY_USERS.length}
-        onPageChange={setCurrentPage}
-        onItemsPerPageChange={setItemsPerPage}
-        loading={false}
-        emptyMessage="No users found."
-        showCheckboxes={true}
-        selectedRows={selectedRows}
-        onRowSelect={setSelectedRows}
+        setCurrentPage={setCurrentPage}
+        totalCount={DUMMY_USERS.length}
+        pageSize={pageSize}
+        setPageSize={setPageSize}
+        isSelected={true}
+        onSelectedRowsChange={handleSelectionChange}
       />
-      
     </div>
   );
 };

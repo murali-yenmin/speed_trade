@@ -2,6 +2,7 @@ import React from 'react';
 import Login from '../pages/auth/Login';
 import ForgotPassword from '../pages/auth/ForgotPassword';
 import ResetPassword from '../pages/auth/ResetPassword';
+
 import Dashboard from '../pages/Dashboard';
 import Profile from '../pages/Profile';
 import Settings from '../pages/Settings';
@@ -19,6 +20,7 @@ export const publicRoutes: RouteConfig[] = [
   { path: '/forgot-password', component: ForgotPassword },
   { path: '/reset-password/:token', component: ResetPassword },
   { path: '/reset-password', component: ResetPassword },
+  
   // { path: '/', component: HomePage }, // Changed to component reference
 ];
 

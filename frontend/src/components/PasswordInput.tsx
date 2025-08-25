@@ -7,7 +7,7 @@ interface PasswordInputProps<T extends FieldValues> extends UseControllerProps<T
   placeholder?: string;
   className?: string;
   inputClassName?: string;
-  showPasswordStrength?: boolean; // Added prop
+  required?: boolean;
 }
 
 const PasswordInput = <T extends FieldValues>({
@@ -18,8 +18,9 @@ const PasswordInput = <T extends FieldValues>({
   placeholder,
   className,
   inputClassName,
-  showPasswordStrength, // Destructure the prop
+  required,
 }: PasswordInputProps<T>) => {
+  
   return (
     <Input
       name={name}
@@ -30,7 +31,7 @@ const PasswordInput = <T extends FieldValues>({
       rules={rules}
       className={className}
       inputClassName={inputClassName}
-      showPasswordStrength={showPasswordStrength} // Pass the prop down
+      required={required}
     />
   );
 };

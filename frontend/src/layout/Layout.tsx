@@ -19,7 +19,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       <Header toggleSidebar={toggleSidebar} />
       <div className="flex flex-1 pt-16">
         <Sidebar isSidebarOpen={isSidebarOpen} toggleSidebar={toggleSidebar} />
-        <main className={`flex-1 p-4 bg-gray-100 transition-all duration-300 ${isSidebarOpen ? 'ml-64' : 'ml-0'} md_lg:ml-64`}>
+        <main className={`flex-1 p-0 bg-gray-100 transition-all duration-300 ${isSidebarOpen ? 'ml-64' : 'ml-0'} md_lg:ml-64`}>
           {children}
         </main>
       </div>

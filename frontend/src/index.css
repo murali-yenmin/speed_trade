@@ -15,3 +15,22 @@ code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
 }
+
+.slick-list,
+.slick-track {
+  height: 100%;
+}
+
+.slick-slide  {
+  display: flex !important;
+  align-self: center !important;
+  justify-content: center !important;
+}
+
+.slick-slide .flex{
+  display: flex !important;
+}
+
+.slick-slider .slick-dots{
+  bottom: 0 !important  ;
+}

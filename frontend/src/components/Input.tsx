@@ -10,8 +10,7 @@ interface InputProps<T extends FieldValues> extends UseControllerProps<T> {
   placeholder?: string;
   className?: string;
   inputClassName?: string;
-  // For password strength and visibility
-  showPasswordStrength?: boolean;
+  required?: boolean;
 }
 
 const Input = <T extends FieldValues>({
@@ -23,7 +22,7 @@ const Input = <T extends FieldValues>({
   placeholder,
   className,
   inputClassName,
-  showPasswordStrength = false,
+  required,
 }: InputProps<T>) => {
   const { field, fieldState } = useController({
     name,
@@ -32,7 +31,6 @@ const Input = <T extends FieldValues>({
   });
 
   const [showPassword, setShowPassword] = useState(false);
-  const [passwordStrength, setPasswordStrength] = useState(0); // 0-100
 
   const errors = fieldState.error ? [fieldState.error.message || 'Invalid value'] : [];
 
@@ -40,55 +38,13 @@ const Input = <T extends FieldValues>({
     setShowPassword((prev) => !prev);
   };
 
-  const calculatePasswordStrength = (password: string) => {
-    let strength = 0;
-    if (password.length > 0) {
-      strength = 20; // Base strength for non-empty password
-    }
-    if (password.length >= 8) {
-      strength += 20;
-    }
-    if (/[A-Z]/.test(password)) {
-      strength += 20;
-    }
-    if (/[a-z]/.test(password)) {
-      strength += 20;
-    }
-    if (/[0-9]/.test(password)) {
-      strength += 10;
-    }
-    if (/[^A-Za-z0-9]/.test(password)) {
-      strength += 10;
-    }
-    setPasswordStrength(Math.min(strength, 100));
-  };
-
-  React.useEffect(() => {
-    if (type === 'password' && showPasswordStrength) {
-      console.log('Password field value:', field.value);
-      calculatePasswordStrength(field.value || '');
-    }
-  }, [field.value, type, showPasswordStrength]);
-
   const inputType = type === 'password' && showPassword ? 'text' : type;
-
-  const getStrengthColor = () => {
-    if (passwordStrength < 40) return 'bg-red-500';
-    if (passwordStrength < 70) return 'bg-orange-500';
-    return 'bg-green-500';
-  };
-
-  const getStrengthLabel = () => {
-    if (passwordStrength === 0) return '';
-    if (passwordStrength < 40) return 'Weak';
-    if (passwordStrength < 70) return 'Medium';
-    return 'Strong';
-  };
 
   return (
     <div className={className}>
       <label htmlFor={field.name} className="block text-sm font-medium text-gray-700">
         {label}
+        {required && <span className="text-red-500">*</span>}
       </label>
       <div className="relative">
         <input
@@ -112,19 +68,7 @@ const Input = <T extends FieldValues>({
           </button>
         )}
       </div>
-      {type === 'password' && showPasswordStrength && (
-        <div className="mt-2">
-          <div className="w-full bg-gray-200 rounded-full h-2.5">
-            <div
-              className={`h-2.5 rounded-full transition-all duration-300 ${getStrengthColor()}`}
-              style={{ width: `${passwordStrength}%` }}
-            ></div>
-          </div>
-          <p className={`text-sm mt-1 ${getStrengthColor().replace('bg-', 'text-')}`}>
-            {getStrengthLabel()}
-          </p>
-        </div>
-      )}
+      
       <ErrorMessage errors={errors} />
     </div>
   );

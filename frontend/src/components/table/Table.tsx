@@ -1,263 +1,401 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import TableHead from './TableHead';
+import TableBody from './TableBody';
+import {
+  DataPerPageOptionsProps,
+  FilterItem,
+  FilterOutput,
+  QueryProps,
+  TableProps,
+  HasId,
+} from '../../interfaces/table';
+import DataPerPage from './DataPerPage';
+import { Pagination } from './Pagination/Pagination';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Search } from '../Search';
+import TableReset from '../../assets/TableReset';
+import Filter from '../Filter';
+import { DateRangeInput } from '../DateRangeInput';
+import { PreLoader } from '../../assets/PreLoader';
+import { debounce } from 'lodash';
 
-interface Column<T> {
-  key: string;
-  header: string;
-  render?: (item: T) => React.ReactNode; // Optional custom render function
-  className?: string; // Tailwind classes for the column header and cells
-}
-
-interface TableProps<T> {
-  data: T[];
-  columns: Column<T>[];
-  itemsPerPage?: number; // Optional: default items per page
-  onPageChange?: (page: number) => void; // Callback for page change
-  onItemsPerPageChange?: (itemsPerPage: number) => void; // Callback for items per page change
-  totalItems?: number; // Optional: total items for server-side pagination
-  currentPage?: number; // Optional: current page for server-side pagination
-  loading?: boolean; // Optional: loading state
-  emptyMessage?: string; // Message to display when data is empty
-  className?: string; // Tailwind classes for the table container
-  tableClassName?: string; // Tailwind classes for the <table> element
-  headerClassName?: string; // Tailwind classes for the <thead> element
-  bodyClassName?: string; // Tailwind classes for the <tbody> element
-  rowClassName?: string | ((item: T, index: number) => string); // Tailwind classes for each <tr>
-  cellClassName?: string; // Tailwind classes for each <td>
-  showCheckboxes?: boolean; // New prop for showing checkboxes
-  selectedRows?: Set<number>; // New prop for selected row IDs
-  onRowSelect?: (selectedIds: Set<number>) => void; // New callback for row selection
-}
-
-const Table = <T extends object>({
-  data,
-  columns,
-  itemsPerPage: initialItemsPerPage = 10,
-  onPageChange,
-  onItemsPerPageChange,
-  totalItems,
-  currentPage: initialCurrentPage = 1,
-  loading = false,
-  emptyMessage = "No data available",
-  className = "",
-  tableClassName = "min-w-full divide-y divide-gray-200",
-  headerClassName = "bg-gray-50",
-  bodyClassName = "bg-white divide-y divide-gray-200",
-  rowClassName = "",
-  cellClassName = "px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900",
-  showCheckboxes = false,
-  selectedRows = new Set(),
-  onRowSelect,
-}: TableProps<T>) => {
-  const [internalCurrentPage, setInternalCurrentPage] = useState(initialCurrentPage);
-  const [internalItemsPerPage, setInternalItemsPerPage] = useState(initialItemsPerPage);
-
-  const headerCheckboxRef = useRef<HTMLInputElement>(null);
-
-  // Determine total items and current page based on props (server-side) or internal state (client-side)
-  const effectiveTotalItems = totalItems !== undefined ? totalItems : data.length;
-  const effectiveCurrentPage = initialCurrentPage !== undefined ? initialCurrentPage : internalCurrentPage;
-  const effectiveItemsPerPage = initialItemsPerPage !== undefined ? initialItemsPerPage : internalItemsPerPage;
-
-  const totalPages = Math.ceil(effectiveTotalItems / effectiveItemsPerPage);
-
-  // Data to display for client-side pagination
-  const paginatedData = useMemo(() => {
-    if (totalItems !== undefined) {
-      // Server-side pagination: assume data is already paginated
-      return data;
-    } else {
-      // Client-side pagination
-      const startIndex = (effectiveCurrentPage - 1) * effectiveItemsPerPage;
-      const endIndex = startIndex + effectiveItemsPerPage;
-      return data.slice(startIndex, endIndex);
-    }
-  }, [data, effectiveCurrentPage, effectiveItemsPerPage, totalItems]);
-
-  useEffect(() => {
-    if (headerCheckboxRef.current) {
-      const isAllSelected = paginatedData.length > 0 && selectedRows.size === paginatedData.length;
-      const isSomeSelected = selectedRows.size > 0 && selectedRows.size < paginatedData.length;
-      headerCheckboxRef.current.indeterminate = isSomeSelected;
-      headerCheckboxRef.current.checked = isAllSelected;
-    }
-  }, [selectedRows, paginatedData]);
-
-  const handlePageChange = (page: number) => {
-    if (page < 1 || page > totalPages) return;
-    if (onPageChange) {
-      onPageChange(page);
-    } else {
-      setInternalCurrentPage(page);
-    }
-  };
-
-  const handleItemsPerPageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newItemsPerPage = Number(e.target.value);
-    if (onItemsPerPageChange) {
-      onItemsPerPageChange(newItemsPerPage);
-    } else {
-      setInternalItemsPerPage(newItemsPerPage);
-      setInternalCurrentPage(1); // Reset to first page when items per page changes
-    }
-  };
-
-  const handleSelectAll = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (onRowSelect) {
-      const newSelectedRows = new Set<number>();
-      if (event.target.checked) {
-        paginatedData.forEach((item: any) => newSelectedRows.add(item.id)); // Assuming 'id' is the unique key
-      }
-      onRowSelect(newSelectedRows);
-    }
-  };
-
-  const handleRowSelect = (event: React.ChangeEvent<HTMLInputElement>, itemId: number) => {
-    if (onRowSelect) {
-      const newSelectedRows = new Set(selectedRows);
-      if (event.target.checked) {
-        newSelectedRows.add(itemId);
-      } else {
-        newSelectedRows.delete(itemId);
-      }
-      onRowSelect(newSelectedRows);
-    }
-  };
-
-  const renderPagination = () => {
-    if (effectiveTotalItems === 0) return null;
-
-    const pageNumbers = [];
-    const maxPageButtons = 5; // Max number of page buttons to show
-    let startPage = Math.max(1, effectiveCurrentPage - Math.floor(maxPageButtons / 2));
-    let endPage = Math.min(totalPages, startPage + maxPageButtons - 1);
-
-    if (endPage - startPage + 1 < maxPageButtons) {
-      startPage = Math.max(1, endPage - maxPageButtons + 1);
-    }
-
-    for (let i = startPage; i <= endPage; i++) {
-      pageNumbers.push(i);
-    }
-
-    return (
-      <div className="flex justify-between items-center mt-4 px-6 py-3 bg-gray-50 border-t border-gray-200">
-        {/* Items per page selector */}
-        <div className="flex items-center space-x-2">
-          <label htmlFor="items-per-page" className="text-sm text-gray-700">Items per page:</label>
-          <select
-            id="items-per-page"
-            value={effectiveItemsPerPage}
-            onChange={handleItemsPerPageChange}
-            className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
-          >
-            {[5, 10, 20, 50].map((size) => (
-              <option key={size} value={size}>{size}</option>
-            ))}
-          </select>
-        </div>
-
-        {/* Page navigation */}
-        <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
-          <button
-                        onClick={() => handlePageChange(effectiveCurrentPage - 1)}
-            disabled={effectiveCurrentPage === 1}
-            className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Previous
-          </button>
-          {pageNumbers.map((page) => (
-            <button
-              key={page}
-              onClick={() => handlePageChange(page)}
-              aria-current={effectiveCurrentPage === page ? 'page' : undefined}
-              className={`relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium ${effectiveCurrentPage === page ? 'bg-indigo-50 border-indigo-500 text-indigo-600' : 'bg-white text-gray-700 hover:bg-gray-50'}`}
-            >
-              {page}
-            </button>
-          ))}
-          <button
-            onClick={() => handlePageChange(effectiveCurrentPage + 1)}
-            disabled={effectiveCurrentPage === totalPages}
-            className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Next
-          </button>
-        </nav>
-
-        {/* Page info */}
-        <div className="text-sm text-gray-700">
-          Showing {effectiveTotalItems > 0 ? (effectiveCurrentPage - 1) * effectiveItemsPerPage + 1 : 0} to {Math.min(effectiveCurrentPage * effectiveItemsPerPage, effectiveTotalItems)} of {effectiveTotalItems} results
-        </div>
-      </div>
-    );
-  };
-
-  return (
-    <div className={`overflow-x-auto shadow ring-1 ring-black ring-opacity-5 sm:rounded-lg ${className}`}>
-      <table className={tableClassName}>
-        <thead className={headerClassName}>
-          <tr>
-            {showCheckboxes && (
-              <th scope="col" className="relative px-6 py-3">
-                <input
-                  type="checkbox"
-                  ref={headerCheckboxRef}
-                  className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                  checked={paginatedData.length > 0 && selectedRows.size === paginatedData.length}
-                  onChange={handleSelectAll}
-                />
-              </th>
-            )}
-            {columns.map((column) => (
-              <th
-                key={column.key}
-                scope="col"
-                className={`px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider ${column.className || ''}`}
-              >
-                {column.header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className={bodyClassName}>
-          {loading ? (
-            <tr>
-              <td colSpan={columns.length} className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-500">
-                Loading...
-              </td>
-            </tr>
-          ) : paginatedData.length === 0 ? (
-            <tr>
-              <td colSpan={columns.length} className="px-6 py-4 whitespace-nowrap text-center text-sm text-gray-500">
-                {emptyMessage}
-              </td>
-            </tr>
-          ) : (
-            paginatedData.map((item, rowIndex) => (
-              <tr key={rowIndex} className={typeof rowClassName === 'function' ? rowClassName(item, rowIndex) : rowClassName}>
-                {showCheckboxes && (
-                  <td className="relative px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
-                      checked={selectedRows.has((item as any).id)} // Assuming 'id' is the unique key
-                      onChange={(e) => handleRowSelect(e, (item as any).id)}
-                    />
-                  </td>
-                )}
-                {columns.map((column, colIndex) => (
-                  <td key={column.key} className={cellClassName}>
-                    {column.render ? column.render(item) : (item as any)[column.key]}
-                  </td>
-                ))}
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-      {renderPagination()}
-    </div>
-  );
+const pageConst = {
+  filter: 'eq',
 };
 
-export default Table;
+export const Table = <T extends HasId>({
+  columns,
+  data,
+  tableName,
+  sort,
+  setSort,
+  currentPage = 0,
+  setCurrentPage,
+  isPagination,
+  totalCount = 0,
+  customPageSize,
+  pageSize = '10',
+  setPageSize,
+  isExpanded = false,
+  rowSubComponent = null,
+  tableWidth,
+  enableScrollX,
+  minWidth,
+  isSelected = false,
+  onSelectedRowsChange,
+  filterSection = true,
+  searchable = true,
+  filter,
+  searchableFields = [],
+  searchPlaceholder,
+  setFilter,
+  customFilter,
+  filterOption = true,
+  filterList,
+  defaultSort,
+  scrollTop = true,
+  isDateFilter = false,
+  defaultDate,
+  daterange,
+  setDateRange,
+  preLoader = false,
+  minDate,
+  maxDate,
+}: TableProps<T> & { preLoader?: boolean }) => {
+  const iconRef = useRef<HTMLDivElement>(null);
+  const filterRef = useRef<{ resetFilters: () => void }>(null);
+
+  const [selectedRows, setSelectedRows] = useState<T[]>([]);
+  const [searchValue, setSearchValue] = useState<string>('');
+  const [filterActive, setFilterActive] = useState<boolean>(false);
+  const startRecord = (currentPage - 1) * Number(pageSize) + 1;
+  const endRecord = Math.min(currentPage * Number(pageSize), totalCount);
+
+  const handleSelectRow = (rowKey: string) => {
+    // Find the corresponding row data based on the rowKey
+    const rowData = data.find((item, index) => `${tableName}-body-data-${index}` === rowKey);
+
+    if (!rowData) return; // In case the rowData is not found, do nothing
+
+    setSelectedRows((prevSelectedRows: any) => {
+      const rowIsSelected = prevSelectedRows.some(
+        (selectedRow: any) => selectedRow?.id === rowData?.id, // Assuming each row has a unique `id`
+      );
+
+      if (rowIsSelected) {
+        // If the row is already selected, deselect it by filtering it out of the selected rows
+        return prevSelectedRows.filter((selectedRow: any) => selectedRow?.id !== rowData?.id);
+      } else {
+        // If the row is not selected, add it to the selected rows
+        return [...prevSelectedRows, rowData];
+      }
+    });
+  };
+
+  const handleSelectAll = () => {
+    if (selectedRows.length === data.length) {
+      setSelectedRows([]);
+    } else {
+      setSelectedRows(data);
+    }
+  };
+
+  useEffect(() => {
+    onSelectedRowsChange && onSelectedRowsChange(selectedRows);
+  }, [selectedRows]);
+
+  const resetFilter = () => {
+    resetDatas();
+    filterRef.current?.resetFilters(); // calls child's resetFilters()
+    if (iconRef.current && !iconRef.current.classList.contains('spin-slow')) {
+      iconRef.current.classList.add('spin-slow');
+    }
+    if (setFilter) setFilter({ query: [], sort: filter?.sort ?? {} });
+    setSearchValue('');
+    setTimeout(() => {
+      if (iconRef.current) {
+        iconRef.current.classList.remove('spin-slow');
+      }
+    }, 800);
+  };
+
+  const filterListOptions = (filterList: FilterItem[]): FilterOutput => {
+    const output: FilterOutput = {};
+
+    filterList?.forEach((item) => {
+      const key = item.name;
+      if (!output[key]) {
+        output[key] = [];
+      }
+      output[key].push(item.label);
+    });
+
+    return output;
+  };
+
+  // Utility to normalize values to an array
+  const normalizeToArray = (val: string | string[] | undefined | null): string[] => {
+    if (!val) return [];
+    return Array.isArray(val) ? val : [val];
+  };
+
+  // Filters and transforms based on the input event object and filterList
+  const filterAndTransform = (
+    e: Record<string, string[] | string>,
+    filterList: FilterItem[],
+  ): QueryProps[] => {
+    const resultMap: Record<
+      string,
+      { operation: string; fieldName: string; fieldString: string[] }
+    > = {};
+
+    const filtered = filterList?.filter((item: FilterItem) => {
+      const selectedValues = normalizeToArray(e[item.name]);
+      return selectedValues.includes(item.label);
+    });
+
+    filtered?.forEach((item: FilterItem) => {
+      const key = item.fieldName;
+      const value = item?.value;
+
+      // Only skip if value is undefined or null
+      if (value === undefined || value === null) return;
+
+      if (!resultMap[key]) {
+        resultMap[key] = {
+          operation: item.operation,
+          fieldName: item.fieldName,
+          fieldString: [value],
+        };
+      } else {
+        resultMap[key].fieldString.push(value);
+      }
+    });
+
+    return Object.values(resultMap);
+  };
+
+  // Compares two field strings or arrays
+  const compareFieldStrings = (
+    a: string | string[] | undefined,
+    b: string | string[] | undefined,
+  ): boolean => typeof b === 'string' && (Array.isArray(a) ? a.includes(b) : a === b);
+
+  const getFilterStatus = (updatedQuery: any) => {
+    const hasAnyEqOperation = updatedQuery?.some(
+      (item: any) => item.operation === pageConst.filter,
+    );
+    setFilterActive(hasAnyEqOperation);
+  };
+
+  // Main function that applies filter transformation and updates the filter state
+  const updateFilter = async (e: Record<string, string[] | string>) => {
+    const finalTransformed = await filterAndTransform(e, filterList || []);
+    if (filter && setFilter) {
+      const filterListFieldNames = filterList?.map((f: FilterItem) => f.fieldName) || [];
+
+      const updatedQuery = [
+        ...filter.query.filter((q) => {
+          const isInFilterList = filterListFieldNames.includes(q.fieldName);
+          const isInTransformed = finalTransformed.some(
+            (t) => t.fieldName === q.fieldName && compareFieldStrings(t.fieldString, q.fieldString),
+          );
+          return !isInFilterList || isInTransformed;
+        }),
+
+        ...finalTransformed.filter(
+          (t) =>
+            !filter.query.some(
+              (q) =>
+                q.fieldName === t.fieldName && compareFieldStrings(t.fieldString, q.fieldString),
+            ),
+        ),
+      ];
+      getFilterStatus(updatedQuery);
+      setFilter({
+        ...filter,
+        query: updatedQuery,
+      });
+    }
+  };
+
+  const resetDatas = () => {
+    if (setSort) setSort({ value: '', field: defaultSort || '' });
+    if (setDateRange && defaultDate) setDateRange(defaultDate);
+    setSelectedRows([]);
+    getFilterStatus(filter?.query);
+  };
+
+  const scrollEvent = () => {
+    if (scrollTop) {
+      const scrollContainer = document.querySelector('.content');
+      if (scrollContainer) {
+        scrollContainer.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+  };
+
+  const debouncedSearch = useMemo(
+    () =>
+      debounce((value: string) => {
+        if (value === '') {
+          setSearchValue('');
+          if (setFilter) {
+            const searchFieldNames = searchableFields.map((f) => f.fieldName);
+            const preservedQuery = filter?.query?.filter(
+              (q) => !searchFieldNames.includes(q.fieldName),
+            );
+
+            setFilter({
+              query: preservedQuery ?? [],
+              sort: filter?.sort ?? {},
+            });
+          }
+          return;
+        }
+
+        const searchQuery = searchableFields.map((field) => ({
+          operation: field.operation ?? '%',
+          fieldName: field.fieldName,
+          fieldString: value,
+        }));
+
+        if (setFilter) {
+          const searchFieldNames = searchableFields.map((f) => f.fieldName);
+
+          const preservedQuery =
+            filter?.query?.filter((q) => !searchFieldNames.includes(q.fieldName)) ?? [];
+
+          setFilter({
+            query: [...preservedQuery, ...searchQuery],
+            sort: filter?.sort ?? {},
+          });
+        }
+      }, 500),
+    [],
+  );
+
+  return (
+    <>
+      {preLoader && <PreLoader />}
+      {filterSection && (
+        <div className="flex items-center gap-4 mb-4">
+          {searchable && (
+            <Search
+              placeholder={
+                searchPlaceholder ||
+                `Search by ${searchableFields
+                  .map((field) => field.fieldName.split('.').pop()?.replace(/_/g, ' '))
+                  .join(', ')}...`
+              }
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                const value = String(e.target.value ?? '');
+                setSearchValue(value);
+                debouncedSearch(value);
+              }}
+              value={searchValue}
+            />
+          )}
+          {isDateFilter && (
+            <DateRangeInput
+              label="Select Date"
+              id="table-date"
+              value={daterange}
+              onChange={(date) => {
+                if (setDateRange && date) setDateRange(date);
+              }}
+              maxDate={maxDate}
+              minDate={minDate}
+            />
+          )}
+          {customFilter}
+          {filterOption && (
+            <Filter
+              ref={filterRef}
+              filtersData={filterListOptions(filterList || [])}
+              active={filterActive}
+              setFilterActive={setFilterActive}
+              handleExport={(e) => {
+                updateFilter(e);
+              }}
+            />
+          )}
+          <button onClick={resetFilter} title="Refresh">
+            <div ref={iconRef}>
+              <TableReset />
+            </div>
+          </button>
+        </div>
+      )}
+      <div
+        className="overflow-hidden border border-gray-200 rounded-lg"
+        style={{
+          overflowX: enableScrollX ? 'auto' : 'hidden',
+          paddingBottom: enableScrollX ? '10px' : '0px',
+        }}
+      >
+        <div
+          className="w-full"
+          style={{
+            width: tableWidth ? tableWidth : '-webkit-fill-available',
+            minWidth: minWidth ?? '1127px',
+          }}
+        >
+          <TableHead
+            sort={sort}
+            setSort={setSort}
+            columns={columns}
+            tableName={tableName}
+            selectedRows={selectedRows}
+            onSelectAll={handleSelectAll}
+            isSelected={isSelected}
+            data={preLoader ? [] : data}
+            defaultSort={defaultSort}
+            isExpanded={isExpanded}
+          />
+          <TableBody<T>
+            data={preLoader ? [] : data}
+            columns={columns}
+            tableName={tableName}
+            isExpanded={isExpanded}
+            rowSubComponent={rowSubComponent}
+            selectedRows={selectedRows}
+            onSelectRow={handleSelectRow}
+            isSelected={isSelected}
+            onSelectedRowsChange={onSelectedRowsChange || (() => {})}
+          />
+        </div>
+      </div>
+      {isPagination === true && data.length > 0 && (
+        <div className={`flex items-center ${customPageSize ? 'justify-between' : 'justify-center'} p-4`}>
+          <div className={'flex items-center gap-4'}>
+            <div className="text-sm text-gray-600">
+              <p>
+                Showing{' '}
+                <span>
+                  ({startRecord} - {endRecord} of {totalCount} records)
+                </span>
+              </p>
+            </div>
+            {isPagination &&
+              totalCount > 0 &&
+              totalCount > Number(pageSize) &&
+              Number(pageSize) > 0 && (
+                <Pagination
+                  currentPage={currentPage}
+                  totalCount={totalCount}
+                  pageSize={Number(pageSize)}
+                  onPageChange={(page: number) => {
+                    sessionStorage.removeItem('expanded');
+                    setCurrentPage(page);
+                    scrollEvent();
+                  }}
+                />
+              )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+};

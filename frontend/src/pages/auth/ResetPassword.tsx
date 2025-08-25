@@ -2,35 +2,30 @@ import React from 'react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
-import PasswordInput from '../../components/PasswordInput';
-import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import AuthLayout from '../../layout/AuthLayout';
+import PrimaryButton from '../../components/PrimaryButton';
+import PasswordInput from '../../components/PasswordInput';
+import PasswordStrength from '../../components/PasswordStrength';
+import { Link } from 'react-router-dom';
 
 const ResetPassword: React.FC = () => {
   const { t } = useTranslation();
-  const { token } = useParams<{ token: string }>(); // Get token from URL
 
-  // Define the Yup validation schema
   const schema = yup.object().shape({
-    password: yup.string().min(6, t('validation_password_min_length')).required(t('validation_password_required')),
-    confirmPassword: yup
-      .string()
-      .oneOf([yup.ref('password')], t('validation_passwords_match')) // Removed null
-      .required(t('validation_passwords_match')),
+    password: yup.string().min(8, t('validation_password_min_length')).required(t('validation_password_required')),
+    confirmPassword: yup.string().oneOf([yup.ref('password')], t('validation_password_mismatch')).required(t('validation_confirm_password_required')),
   });
 
-  const { handleSubmit, control } = useForm({
+  const { handleSubmit, control, watch } = useForm({
     resolver: yupResolver(schema),
-    defaultValues: {
-      password: '',
-      confirmPassword: '',
-    },
   });
+
+  const password = watch('password');
 
   const onSubmit = (data: any) => {
-    console.log('Reset Password Data:', { ...data, token });
-    // Handle reset password logic here (e.g., send new password to backend with token)
+    console.log('Reset Password Data:', data);
+    // Handle reset password logic here
   };
 
   return (
@@ -47,28 +42,30 @@ const ResetPassword: React.FC = () => {
             name="password"
             control={control}
             label={t('new_password_label')}
-            placeholder="****************"
-            showPasswordStrength={true}
-            className="mb-4"
+            placeholder={t('new_password_placeholder')}
+            required
           />
+          <PasswordStrength password={password} />
           <PasswordInput
             name="confirmPassword"
             control={control}
             label={t('confirm_password_label')}
-            placeholder="****************"
-            showPasswordStrength={false} // No need to show strength for confirm password
-            className="mb-4"
+            placeholder={t('confirm_password_placeholder')}
+            required
           />
 
           <div>
-            <button
-              type="submit"
-              className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-md text-black bg-gray-300 hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500"
-            >
+            <PrimaryButton type="submit">
               {t('reset_password_button')}
-            </button>
+            </PrimaryButton>
           </div>
         </form>
+        <div className="mt-4 text-sm text-center">
+          <span className="text-gray-600">{t('back_to_login')} </span>
+          <Link to="/login" className="font-medium text-primary-blue hover:text-secondary-blue">
+            {t('sign_in_button')}
+          </Link>
+        </div>
       </div>
     </AuthLayout>
   );

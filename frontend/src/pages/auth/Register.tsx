@@ -7,6 +7,7 @@ import PasswordInput from '../../components/PasswordInput';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import AuthLayout from '../../layout/AuthLayout';
+import PrimaryButton from '../../components/PrimaryButton';
 
 const Register: React.FC = () => {
   const { t } = useTranslation();
@@ -58,26 +59,21 @@ const Register: React.FC = () => {
             name="password"
             control={control}
             label={t('password_label')}
-            placeholder="****************"
-            showPasswordStrength={true}
+            placeholder="****************" 
             className="mb-4"
           />
           <PasswordInput
             name="confirmPassword"
             control={control}
             label={t('confirm_password_label')}
-            placeholder="****************"
-            showPasswordStrength={false} // No need to show strength for confirm password
+            placeholder="****************" 
             className="mb-4"
           />
 
           <div>
-            <button
-              type="submit"
-              className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-md text-black bg-gray-300 hover:bg-gray-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500"
-            >
+            <PrimaryButton type="submit">
               {t('sign_up_button')}
-            </button>
+            </PrimaryButton>
           </div>
         </form>
         <div className="mt-4 text-sm text-center">
